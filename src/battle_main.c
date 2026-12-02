@@ -629,7 +629,7 @@ static void InitPlayerCardBattleDeck(void)
     // Card battles are local single-player battles for this first integration.
     // Link and recorded battles must keep their original synchronized rules.
     gCardBattleState.initialized = FALSE;
-    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_PALACE))
         return;
 
     for (pokemon = 0; pokemon < CARD_BATTLE_TEAM_SIZE; pokemon++)
