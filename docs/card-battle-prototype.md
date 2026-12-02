@@ -12,7 +12,7 @@
 - Playing a card grants 20 Energy per rank to the Pokémon that owns it, capped at 100.
 - Rank 2 moves gain 25% damage; Rank 3 moves gain 50% damage.
 - START activates an Ultimate when the active Pokémon has 100 Energy. It selects that Pokémon's strongest available damaging move, consumes 100 Energy only after the move is confirmed, and applies a 75% damage bonus.
-- After each card move, the player may select another card while AP remains. B ends the remaining card actions. The normal battler turn order and end-of-turn effects continue afterward.
+- AP is currently tracked and one AP is spent when a card is committed. The multi-card action chain is not yet connected to Emerald's turn scheduler, so the current controller still executes only one card move in a normal action window. B returns from card selection to the normal move flow.
 
 ## Controls
 
@@ -29,7 +29,7 @@
 - The card hand is integrated into Emerald's existing move-selection and target-selection controller.
 - A played card still uses the normal Emerald move execution path, preserving native move scripts, type effectiveness, abilities, PP, status effects, and target rules.
 - The selected card is committed only after the target is confirmed, or immediately for moves that do not need target selection.
-- The card action scheduler lets the lead player battler chain card moves during its action window without replaying enemy actions or running end-of-turn effects multiple times.
+- A multi-card action scheduler is still outstanding. It must let the lead player battler spend remaining AP without replaying enemy actions or running end-of-turn effects multiple times.
 - The normal Emerald battle AI continues to control opponents; enemy card decks and card-specific AI are not implemented.
 
 ## Team limitations
