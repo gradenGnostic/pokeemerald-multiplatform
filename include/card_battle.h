@@ -44,6 +44,9 @@ struct CardBattleState
     u8 handCount;
     u8 actionPoints;
     u8 activeCardRank;
+    bool8 lastActionWasCard;
+    bool8 repeatMoveSelection;
+    bool8 awaitingAdditionalMove;
     u8 energy[CARD_BATTLE_TEAM_SIZE];
     u8 deckSize;
     bool8 initialized;
