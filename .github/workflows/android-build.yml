@@ -38,6 +38,11 @@ jobs:
             "ndk;26.3.11579264" \
             "cmake;3.22.1"
 
+      - name: Install ARM assembly tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-arm-none-eabi
+
       - name: Apply SDL2 Android lifecycle fix
         run: |
           python3 - <<'PY'
