@@ -484,6 +484,7 @@ static void HandleInputChooseTarget(void)
 static void CardBattle_ShowSelectedCard(void)
 {
     struct CardBattleCard *card;
+    u8 text[32];
 
     if (!gCardBattleState.initialized || gCardBattleState.handCount == 0)
         return;
@@ -492,10 +493,21 @@ static void CardBattle_ShowSelectedCard(void)
         sCardBattleCursor = gCardBattleState.handCount - 1;
 
     card = &gCardBattleState.hand[sCardBattleCursor];
+
+    // Keep the move name in the main message window and show card resources
+    // in the move-type window, which is already refreshed for move selection.
     StringCopy(gDisplayedStringBattle, gMoveNames[card->move]);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MSG);
-    ConvertIntToDecimalStringN(gDisplayedStringBattle, card->rank, STR_CONV_MODE_LEFT_ALIGN, 1);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+
+    StringCopy(text, _("R"));
+    ConvertIntToDecimalStringN(text + 1, card->rank, STR_CONV_MODE_LEFT_ALIGN, 1);
+    StringAppend(text, _(" AP"));
+    ConvertIntToDecimalStringN(gDisplayedStringBattle, gCardBattleState.actionPoints, STR_CONV_MODE_LEFT_ALIGN, 1);
+    StringAppend(text, gDisplayedStringBattle);
+    StringAppend(text, _(" EN"));
+    ConvertIntToDecimalStringN(gDisplayedStringBattle, gCardBattleState.energy[card->pokemonSlot], STR_CONV_MODE_LEFT_ALIGN, 3);
+    StringAppend(text, gDisplayedStringBattle);
+    BattlePutTextOnWindow(text, B_WIN_MOVE_TYPE);
 }
 
 static bool8 CardBattle_CommitSelectedCard(void)
