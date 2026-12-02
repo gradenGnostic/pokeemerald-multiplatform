@@ -749,6 +749,7 @@ void HandleAction_ActionFinished(void)
                                     i);
         }
 
+        gActiveBattler = battler;
         BtlController_EmitChooseMove(B_COMM_TO_CONTROLLER, (gBattleTypeFlags & BATTLE_TYPE_DOUBLE) != 0, FALSE, &moveInfo);
         MarkBattlerForControllerExec(battler);
         gCurrentActionFuncId = B_ACTION_USE_MOVE;
