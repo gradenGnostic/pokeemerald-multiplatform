@@ -757,7 +757,11 @@ static void HandleInputChooseMoveVanilla(void)
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
         PlaySE(SE_SELECT);
+        // A cancelled move selection must not leave a card queued for a later
+        // move confirmation. The card is only spent after move/target confirm.
+        sCardBattleCardPending = FALSE;
         sCardBattleUltimatePending = FALSE;
+        sCardBattleForceMoveConfirm = FALSE;
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, 0xFFFF);
         PlayerBufferExecCompleted();
     }
