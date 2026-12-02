@@ -133,6 +133,7 @@ bool8 CardBattle_PlayCard(struct CardBattleState *state, u8 handIndex, struct Ca
         return FALSE;
 
     *playedCard = card;
+    state->activeCardRank = card.rank;
     state->energy[card.pokemonSlot] += card.rank * CARD_BATTLE_ENERGY_PER_RANK;
     if (state->energy[card.pokemonSlot] > CARD_BATTLE_MAX_ENERGY)
         state->energy[card.pokemonSlot] = CARD_BATTLE_MAX_ENERGY;
@@ -165,6 +166,7 @@ void CardBattle_BeginTurn(struct CardBattleState *state)
         return;
 
     state->actionPoints = CARD_BATTLE_STARTING_AP;
+    state->activeCardRank = 0;
     CardBattle_DrawToHand(state);
 }
 
