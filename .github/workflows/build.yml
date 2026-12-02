@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [ master ]
   pull_request:
@@ -49,6 +50,13 @@ jobs:
           MODERN: 1
           COMPARE: 0
         run: make -j${nproc} all
+
+      - name: Upload playable GBA ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokeemerald-card-battle-gba
+          path: pokeemerald_modern.gba
+          if-no-files-found: error
 
       - name: Compare
         run: make -j${nproc} all syms
