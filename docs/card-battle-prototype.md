@@ -49,3 +49,17 @@ include/card_battle.h exposes the card state and these operations:
 The card state is now owned by the battle engine as `gCardBattleState`. At the start of a local, non-recorded battle, the engine reads the first three player-party slots, copies their four move slots into the shared deck, and draws the opening hand. Empty slots and Eggs contribute no cards. Link and recorded battles explicitly disable this mode so their original synchronized behavior is unchanged.
 
 This is an integration milestone, not yet a playable card UI: player input still uses Emerald's original move-selection controller, and no card is executed from the hand yet. The next code milestone is to add a battle command/menu that displays the five-card hand, supports left/right selection and adjacent merging, then routes a played card's move through Emerald's existing move execution path.
+
+## Current controller prototype
+
+The player move-selection controller now opens a basic card-hand input path for local battles:
+
+- D-pad left/right changes the selected hand card.
+- SELECT attempts to merge the selected card with the card immediately to its right; the existing merge rules still require identical move, Pokémon slot, category, and rank.
+- A selects a card and routes its move through Emerald's existing move-selection/target-selection response, so the normal battle engine remains responsible for damage, type effectiveness, abilities, and status effects.
+- The selected card is only removed and its Energy granted after target confirmation (or immediately for moves that do not require target selection).
+- The hand is replenished after a card is played, and AP is reset at the start of the next player move-selection phase.
+
+## Known limits of this slice
+
+This is a controller prototype, not the finished Reverse: 1999-style battle system. The vanilla Emerald battle engine still permits only its normal one move action per battler turn. Cards belonging to a Pokémon that is not currently active cannot yet be played; the three-Pokémon shared deck is present, but simultaneous three-Pokémon field participation and cross-Pokémon card execution are not implemented. Ultimate activation, enemy card AI, and a dedicated five-card visual layout also remain future work. This code has not yet been compiled or tested in an emulator.
