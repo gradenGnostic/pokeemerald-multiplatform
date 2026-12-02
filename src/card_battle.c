@@ -159,6 +159,15 @@ bool8 CardBattle_UseUltimate(struct CardBattleState *state, u8 pokemonSlot)
     return TRUE;
 }
 
+void CardBattle_BeginTurn(struct CardBattleState *state)
+{
+    if (!state->initialized)
+        return;
+
+    state->actionPoints = CARD_BATTLE_STARTING_AP;
+    CardBattle_DrawToHand(state);
+}
+
 void CardBattle_EndRound(struct CardBattleState *state)
 {
     u8 i;

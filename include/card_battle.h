@@ -48,11 +48,14 @@ struct CardBattleState
     bool8 initialized;
 };
 
+extern struct CardBattleState gCardBattleState;
+
 void CardBattle_Init(struct CardBattleState *state, const struct CardBattleMoveSet moveSets[CARD_BATTLE_TEAM_SIZE]);
 void CardBattle_DrawToHand(struct CardBattleState *state);
 bool8 CardBattle_MergeAdjacent(struct CardBattleState *state, u8 leftIndex);
 bool8 CardBattle_PlayCard(struct CardBattleState *state, u8 handIndex, struct CardBattleCard *playedCard);
 bool8 CardBattle_UseUltimate(struct CardBattleState *state, u8 pokemonSlot);
+void CardBattle_BeginTurn(struct CardBattleState *state);
 void CardBattle_EndRound(struct CardBattleState *state);
 
 #endif // GUARD_CARD_BATTLE_H

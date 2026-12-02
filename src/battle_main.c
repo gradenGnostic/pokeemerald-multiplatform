@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "card_battle.h"
 #include "battle_anim.h"
 #include "battle_ai_script_commands.h"
 #include "battle_arena.h"
@@ -66,6 +67,7 @@ extern const struct BgTemplate gBattleBgTemplates[];
 extern const struct WindowTemplate *const gBattleWindowTemplates[];
 
 static void CB2_InitBattleInternal(void);
+static void InitPlayerCardBattleDeck(void);
 static void CB2_PreInitMultiBattle(void);
 static void CB2_PreInitIngamePlayerPartnerBattle(void);
 static void CB2_HandleStartMultiPartnerBattle(void);
@@ -145,6 +147,7 @@ EWRAM_DATA u8 gBattleTextBuff3[TEXT_BUFF_ARRAY_COUNT] = {0};
 // it will instead overflow into useful data.
 EWRAM_DATA static u32 sFlickerArray[25] = {0};
 EWRAM_DATA u32 gBattleTypeFlags = 0;
+EWRAM_DATA struct CardBattleState gCardBattleState = {0};
 EWRAM_DATA u8 gBattleEnvironment = 0;
 EWRAM_DATA u32 gUnusedFirstBattleVar1 = 0; // Never read
 EWRAM_DATA struct MultiPartnerMenuPokemon gMultiPartnerParty[MULTI_PARTY_SIZE] = {0};
@@ -617,6 +620,37 @@ void CB2_InitBattle(void)
     }
 }
 
+static void InitPlayerCardBattleDeck(void)
+{
+    struct CardBattleMoveSet moveSets[CARD_BATTLE_TEAM_SIZE] = {0};
+    u8 pokemon;
+    u8 moveSlot;
+
+    // Card battles are local single-player battles for this first integration.
+    // Link and recorded battles must keep their original synchronized rules.
+    gCardBattleState.initialized = FALSE;
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED))
+        return;
+
+    for (pokemon = 0; pokemon < CARD_BATTLE_TEAM_SIZE; pokemon++)
+    {
+        u16 species = GetMonData(&gPlayerParty[pokemon], MON_DATA_SPECIES_OR_EGG);
+
+        if (species == SPECIES_NONE || species == SPECIES_EGG)
+            continue;
+
+        moveSets[pokemon].moves[0] = GetMonData(&gPlayerParty[pokemon], MON_DATA_MOVE1);
+        moveSets[pokemon].moves[1] = GetMonData(&gPlayerParty[pokemon], MON_DATA_MOVE2);
+        moveSets[pokemon].moves[2] = GetMonData(&gPlayerParty[pokemon], MON_DATA_MOVE3);
+        moveSets[pokemon].moves[3] = GetMonData(&gPlayerParty[pokemon], MON_DATA_MOVE4);
+
+        for (moveSlot = 0; moveSlot < CARD_BATTLE_MOVES_PER_MON; moveSlot++)
+            moveSets[pokemon].categories[moveSlot] = CARD_BATTLE_CATEGORY_ATTACK;
+    }
+
+    CardBattle_Init(&gCardBattleState, moveSets);
+}
+
 static void CB2_InitBattleInternal(void)
 {
     s32 i;
@@ -701,6 +735,7 @@ static void CB2_InitBattleInternal(void)
         SetWildMonHeldItem();
     }
 
+    InitPlayerCardBattleDeck();
     gMain.inBattle = TRUE;
     gSaveBlock2Ptr->frontier.disableRecordBattle = FALSE;
 
