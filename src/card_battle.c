@@ -157,6 +157,7 @@ bool8 CardBattle_UseUltimate(struct CardBattleState *state, u8 pokemonSlot)
         return FALSE;
 
     state->energy[pokemonSlot] = 0;
+    state->activeCardRank = CARD_BATTLE_MAX_RANK + 1;
     return TRUE;
 }
 
