@@ -37,6 +37,10 @@
 #include "constants/trainers.h"
 #include "constants/rgb.h"
 
+static const u8 sText_R[] = _("R");
+static const u8 sText_AP[] = _(" AP");
+static const u8 sText_EN[] = _(" EN");
+
 static u8 sCardBattleCursor;
 static u8 sPendingCardIndex;
 static bool8 sCardBattleBypassMenu;
@@ -505,12 +509,12 @@ static void CardBattle_ShowSelectedCard(void)
     StringCopy(gDisplayedStringBattle, gMoveNames[card->move]);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MSG);
 
-    StringCopy(text, _("R"));
+    StringCopy(text, sText_R);
     ConvertIntToDecimalStringN(text + 1, card->rank, STR_CONV_MODE_LEFT_ALIGN, 1);
-    StringAppend(text, _(" AP"));
+    StringAppend(text, sText_AP);
     ConvertIntToDecimalStringN(gDisplayedStringBattle, gCardBattleState.actionPoints, STR_CONV_MODE_LEFT_ALIGN, 1);
     StringAppend(text, gDisplayedStringBattle);
-    StringAppend(text, _(" EN"));
+    StringAppend(text, sText_EN);
     ConvertIntToDecimalStringN(gDisplayedStringBattle, gCardBattleState.energy[card->pokemonSlot], STR_CONV_MODE_LEFT_ALIGN, 3);
     StringAppend(text, gDisplayedStringBattle);
     BattlePutTextOnWindow(text, B_WIN_MOVE_TYPE);
