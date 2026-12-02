@@ -43,6 +43,7 @@ struct CardBattleState
     u8 discardCount;
     u8 handCount;
     u8 actionPoints;
+    u8 activeCardRank;
     u8 energy[CARD_BATTLE_TEAM_SIZE];
     u8 deckSize;
     bool8 initialized;
