@@ -580,6 +580,48 @@ static void HandleInputChooseCard(void)
             PlaySE(SE_FAILURE);
         }
     }
+    else if (JOY_NEW(START_BUTTON))
+    {
+        u16 bestPower = 0;
+        u8 bestMoveSlot = MAX_MON_MOVES;
+
+        if (gBattlerPartyIndexes[gActiveBattler] >= CARD_BATTLE_TEAM_SIZE
+         || gCardBattleState.energy[gBattlerPartyIndexes[gActiveBattler]] < CARD_BATTLE_MAX_ENERGY)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
+        // Ultimate uses the strongest move with PP on the active Pokémon.
+        for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
+        {
+            u16 move = moveInfo->moves[moveSlot];
+            u16 power;
+
+            if (move == MOVE_NONE || moveInfo->currentPp[moveSlot] == 0)
+                continue;
+
+            power = gBattleMoves[move].power;
+            if (bestMoveSlot == MAX_MON_MOVES || power > bestPower)
+            {
+                bestPower = power;
+                bestMoveSlot = moveSlot;
+            }
+        }
+
+        if (bestMoveSlot == MAX_MON_MOVES)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
+        PlaySE(SE_SELECT);
+        gMoveSelectionCursor[gActiveBattler] = bestMoveSlot;
+        sCardBattleUltimatePending = TRUE;
+        sCardBattleCardPending = FALSE;
+        sCardBattleBypassMenu = TRUE;
+        HandleInputChooseMove();
+    }
     else if (JOY_NEW(A_BUTTON))
     {
         // Do not enter move/target selection when no card action points remain.
