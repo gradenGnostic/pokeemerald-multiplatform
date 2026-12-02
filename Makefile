@@ -197,6 +197,9 @@ endif
 # Collect sources
 C_SRCS_IN := $(wildcard $(C_SUBDIR)/*.c $(C_SUBDIR)/*/*.c $(C_SUBDIR)/*/*/*.c)
 C_SRCS := $(foreach src,$(C_SRCS_IN),$(if $(findstring .inc.c,$(src)),,$(src)))
+# Exclude desktop-emulator implementations from the GBA ROM build.
+# Keep gba_easy_draw.c / gba_fast_draw.c: these are GBA renderers.
+C_SRCS := $(filter-out $(C_SUBDIR)/platform/bios.c $(C_SUBDIR)/platform/dma.c $(C_SUBDIR)/platform/cgb_audio.c $(C_SUBDIR)/platform/sdl2.c $(C_SUBDIR)/platform/win32.c $(C_SUBDIR)/platform/mods/%.c $(C_SUBDIR)/platform/voxel/%.c,$(C_SRCS))
 C_OBJS := $(patsubst $(C_SUBDIR)/%.c,$(C_BUILDDIR)/%.o,$(C_SRCS))
 
 C_ASM_SRCS := $(wildcard $(C_SUBDIR)/*.s $(C_SUBDIR)/*/*.s $(C_SUBDIR)/*/*/*.s)
