@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "card_battle.h"
 #include "battle_message.h"
 #include "battle_anim.h"
 #include "battle_ai_script_commands.h"
@@ -1299,6 +1300,13 @@ static void Cmd_damagecalc(void)
         gBattleMoveDamage *= 2;
     if (gProtectStructs[gBattlerAttacker].helpingHand)
         gBattleMoveDamage = gBattleMoveDamage * 15 / 10;
+
+    // Higher-rank cards strengthen the move they authorize. Rank 1 is
+    // unchanged; Rank 2 gains 25% damage and Rank 3 gains 50%.
+    if (gCardBattleState.initialized
+     && gBattlerAttacker == GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
+     && gCardBattleState.activeCardRank > 1)
+        gBattleMoveDamage = gBattleMoveDamage * (100 + (gCardBattleState.activeCardRank - 1) * 25) / 100;
 
     gBattlescriptCurrInstr++;
 }

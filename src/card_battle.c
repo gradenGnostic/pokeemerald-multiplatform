@@ -1,6 +1,7 @@
 #include "global.h"
 #include "card_battle.h"
 #include "random.h"
+#include "constants/moves.h"
 
 static void ShuffleCards(struct CardBattleCard *cards, u8 count)
 {
@@ -48,6 +49,10 @@ void CardBattle_Init(struct CardBattleState *state, const struct CardBattleMoveS
     state->discardCount = 0;
     state->handCount = 0;
     state->actionPoints = CARD_BATTLE_STARTING_AP;
+    state->activeCardRank = 0;
+    state->lastActionWasCard = FALSE;
+    state->repeatMoveSelection = FALSE;
+    state->awaitingAdditionalMove = FALSE;
     state->deckSize = 0;
     state->initialized = TRUE;
 
@@ -133,6 +138,8 @@ bool8 CardBattle_PlayCard(struct CardBattleState *state, u8 handIndex, struct Ca
         return FALSE;
 
     *playedCard = card;
+    state->activeCardRank = card.rank;
+    state->lastActionWasCard = TRUE;
     state->energy[card.pokemonSlot] += card.rank * CARD_BATTLE_ENERGY_PER_RANK;
     if (state->energy[card.pokemonSlot] > CARD_BATTLE_MAX_ENERGY)
         state->energy[card.pokemonSlot] = CARD_BATTLE_MAX_ENERGY;
@@ -149,13 +156,20 @@ bool8 CardBattle_PlayCard(struct CardBattleState *state, u8 handIndex, struct Ca
 
 bool8 CardBattle_UseUltimate(struct CardBattleState *state, u8 pokemonSlot)
 {
-    if (!state->initialized || pokemonSlot >= CARD_BATTLE_TEAM_SIZE)
+    if (!state->initialized
+     || state->actionPoints == 0
+     || pokemonSlot >= CARD_BATTLE_TEAM_SIZE)
         return FALSE;
 
     if (state->energy[pokemonSlot] < CARD_BATTLE_MAX_ENERGY)
         return FALSE;
 
+    // An Ultimate is still a card action and must consume one AP. Without
+    // this cost, the turn scheduler can grant extra actions after an Ultimate.
+    state->actionPoints--;
     state->energy[pokemonSlot] = 0;
+    state->activeCardRank = CARD_BATTLE_MAX_RANK + 1;
+    state->lastActionWasCard = TRUE;
     return TRUE;
 }
 
@@ -165,6 +179,10 @@ void CardBattle_BeginTurn(struct CardBattleState *state)
         return;
 
     state->actionPoints = CARD_BATTLE_STARTING_AP;
+    state->activeCardRank = 0;
+    state->lastActionWasCard = FALSE;
+    state->repeatMoveSelection = FALSE;
+    state->awaitingAdditionalMove = FALSE;
     CardBattle_DrawToHand(state);
 }
 

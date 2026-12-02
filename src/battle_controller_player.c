@@ -37,10 +37,16 @@
 #include "constants/trainers.h"
 #include "constants/rgb.h"
 
+static const u8 sText_R[] = _("R");
+static const u8 sText_AP[] = _(" AP");
+static const u8 sText_EN[] = _(" EN");
+
 static u8 sCardBattleCursor;
 static u8 sPendingCardIndex;
 static bool8 sCardBattleBypassMenu;
 static bool8 sCardBattleCardPending;
+static bool8 sCardBattleUltimatePending;
+static bool8 sCardBattleForceMoveConfirm;
 
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
@@ -375,7 +381,7 @@ static void HandleInputChooseTarget(void)
     {
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
-        if (!CardBattle_CommitSelectedCard() && sCardBattleCardPending)
+        if (!CardBattle_CommitSelectedCard() && (sCardBattleCardPending || sCardBattleUltimatePending))
             return;
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, gMoveSelectionCursor[gActiveBattler] | (gMultiUsePlayerCursor << 8));
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
@@ -384,6 +390,10 @@ static void HandleInputChooseTarget(void)
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
         PlaySE(SE_SELECT);
+        // The card is not committed until a target is confirmed. Cancel its
+        // pending selection before returning to the card hand.
+        sCardBattleCardPending = FALSE;
+        sCardBattleUltimatePending = FALSE;
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
         gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseMove;
         DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
@@ -484,6 +494,7 @@ static void HandleInputChooseTarget(void)
 static void CardBattle_ShowSelectedCard(void)
 {
     struct CardBattleCard *card;
+    u8 text[32];
 
     if (!gCardBattleState.initialized || gCardBattleState.handCount == 0)
         return;
@@ -492,15 +503,34 @@ static void CardBattle_ShowSelectedCard(void)
         sCardBattleCursor = gCardBattleState.handCount - 1;
 
     card = &gCardBattleState.hand[sCardBattleCursor];
+
+    // Keep the move name in the main message window and show card resources
+    // in the move-type window, which is already refreshed for move selection.
     StringCopy(gDisplayedStringBattle, gMoveNames[card->move]);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MSG);
-    ConvertIntToDecimalStringN(gDisplayedStringBattle, card->rank, STR_CONV_MODE_LEFT_ALIGN, 1);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+
+    StringCopy(text, sText_R);
+    ConvertIntToDecimalStringN(text + 1, card->rank, STR_CONV_MODE_LEFT_ALIGN, 1);
+    StringAppend(text, sText_AP);
+    ConvertIntToDecimalStringN(gDisplayedStringBattle, gCardBattleState.actionPoints, STR_CONV_MODE_LEFT_ALIGN, 1);
+    StringAppend(text, gDisplayedStringBattle);
+    StringAppend(text, sText_EN);
+    ConvertIntToDecimalStringN(gDisplayedStringBattle, gCardBattleState.energy[card->pokemonSlot], STR_CONV_MODE_LEFT_ALIGN, 3);
+    StringAppend(text, gDisplayedStringBattle);
+    BattlePutTextOnWindow(text, B_WIN_MOVE_TYPE);
 }
 
 static bool8 CardBattle_CommitSelectedCard(void)
 {
     struct CardBattleCard playedCard;
+
+    if (sCardBattleUltimatePending)
+    {
+        if (!CardBattle_UseUltimate(&gCardBattleState, gBattlerPartyIndexes[gActiveBattler]))
+            return FALSE;
+        sCardBattleUltimatePending = FALSE;
+        return TRUE;
+    }
 
     if (!sCardBattleCardPending)
         return TRUE;
@@ -555,8 +585,59 @@ static void HandleInputChooseCard(void)
             PlaySE(SE_FAILURE);
         }
     }
+    else if (JOY_NEW(START_BUTTON))
+    {
+        u16 bestPower = 0;
+        u8 bestMoveSlot = MAX_MON_MOVES;
+
+        if (gCardBattleState.actionPoints == 0
+         || gBattlerPartyIndexes[gActiveBattler] >= CARD_BATTLE_TEAM_SIZE
+         || gCardBattleState.energy[gBattlerPartyIndexes[gActiveBattler]] < CARD_BATTLE_MAX_ENERGY)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
+        // Ultimate uses the strongest move with PP on the active Pokémon.
+        for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
+        {
+            u16 move = moveInfo->moves[moveSlot];
+            u16 power;
+
+            if (move == MOVE_NONE || moveInfo->currentPp[moveSlot] == 0)
+                continue;
+
+            power = gBattleMoves[move].power;
+            if (bestMoveSlot == MAX_MON_MOVES || power > bestPower)
+            {
+                bestPower = power;
+                bestMoveSlot = moveSlot;
+            }
+        }
+
+        if (bestMoveSlot == MAX_MON_MOVES || bestPower == 0)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
+        PlaySE(SE_SELECT);
+        gMoveSelectionCursor[gActiveBattler] = bestMoveSlot;
+        sCardBattleUltimatePending = TRUE;
+        sCardBattleForceMoveConfirm = TRUE;
+        sCardBattleCardPending = FALSE;
+        sCardBattleBypassMenu = TRUE;
+        HandleInputChooseMove();
+    }
     else if (JOY_NEW(A_BUTTON))
     {
+        // Do not enter move/target selection when no card action points remain.
+        if (gCardBattleState.actionPoints == 0)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
         card = &gCardBattleState.hand[sCardBattleCursor];
         if (card->pokemonSlot != gBattlerPartyIndexes[gActiveBattler])
         {
@@ -612,9 +693,11 @@ static void HandleInputChooseMoveVanilla(void)
     else
         gPlayerDpadHoldFrames = 0;
 
-    if (JOY_NEW(A_BUTTON))
+    if (JOY_NEW(A_BUTTON) || sCardBattleForceMoveConfirm)
     {
         u8 moveTarget;
+
+        sCardBattleForceMoveConfirm = FALSE;
 
         PlaySE(SE_SELECT);
         if (moveInfo->moves[gMoveSelectionCursor[gActiveBattler]] == MOVE_CURSE)
@@ -657,7 +740,7 @@ static void HandleInputChooseMoveVanilla(void)
 
         if (!canSelectTarget)
         {
-            if (!CardBattle_CommitSelectedCard() && sCardBattleCardPending)
+            if (!CardBattle_CommitSelectedCard() && (sCardBattleCardPending || sCardBattleUltimatePending))
                 return;
             BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, gMoveSelectionCursor[gActiveBattler] | (gMultiUsePlayerCursor << 8));
             PlayerBufferExecCompleted();
@@ -679,6 +762,11 @@ static void HandleInputChooseMoveVanilla(void)
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
         PlaySE(SE_SELECT);
+        // A cancelled move selection must not leave a card queued for a later
+        // move confirmation. The card is only spent after move/target confirm.
+        sCardBattleCardPending = FALSE;
+        sCardBattleUltimatePending = FALSE;
+        sCardBattleForceMoveConfirm = FALSE;
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, 0xFFFF);
         PlayerBufferExecCompleted();
     }
@@ -2770,8 +2858,11 @@ static void PlayerHandleChooseMove(void)
     {
         sCardBattleCursor = 0;
         sCardBattleCardPending = FALSE;
+        sCardBattleUltimatePending = FALSE;
+        sCardBattleForceMoveConfirm = FALSE;
         sCardBattleBypassMenu = FALSE;
-        CardBattle_BeginTurn(&gCardBattleState);
+        if (!gCardBattleState.repeatMoveSelection)
+            CardBattle_BeginTurn(&gCardBattleState);
     }
 
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
