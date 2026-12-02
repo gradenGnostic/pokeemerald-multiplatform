@@ -48,6 +48,10 @@ void CardBattle_Init(struct CardBattleState *state, const struct CardBattleMoveS
     state->discardCount = 0;
     state->handCount = 0;
     state->actionPoints = CARD_BATTLE_STARTING_AP;
+    state->activeCardRank = 0;
+    state->lastActionWasCard = FALSE;
+    state->repeatMoveSelection = FALSE;
+    state->awaitingAdditionalMove = FALSE;
     state->deckSize = 0;
     state->initialized = TRUE;
 
@@ -134,6 +138,7 @@ bool8 CardBattle_PlayCard(struct CardBattleState *state, u8 handIndex, struct Ca
 
     *playedCard = card;
     state->activeCardRank = card.rank;
+    state->lastActionWasCard = TRUE;
     state->energy[card.pokemonSlot] += card.rank * CARD_BATTLE_ENERGY_PER_RANK;
     if (state->energy[card.pokemonSlot] > CARD_BATTLE_MAX_ENERGY)
         state->energy[card.pokemonSlot] = CARD_BATTLE_MAX_ENERGY;
@@ -158,6 +163,7 @@ bool8 CardBattle_UseUltimate(struct CardBattleState *state, u8 pokemonSlot)
 
     state->energy[pokemonSlot] = 0;
     state->activeCardRank = CARD_BATTLE_MAX_RANK + 1;
+    state->lastActionWasCard = TRUE;
     return TRUE;
 }
 
@@ -168,6 +174,9 @@ void CardBattle_BeginTurn(struct CardBattleState *state)
 
     state->actionPoints = CARD_BATTLE_STARTING_AP;
     state->activeCardRank = 0;
+    state->lastActionWasCard = FALSE;
+    state->repeatMoveSelection = FALSE;
+    state->awaitingAdditionalMove = FALSE;
     CardBattle_DrawToHand(state);
 }
 
