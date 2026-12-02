@@ -572,6 +572,13 @@ static void HandleInputChooseCard(void)
     }
     else if (JOY_NEW(A_BUTTON))
     {
+        // Do not enter move/target selection when no card action points remain.
+        if (gCardBattleState.actionPoints == 0)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
         card = &gCardBattleState.hand[sCardBattleCursor];
         if (card->pokemonSlot != gBattlerPartyIndexes[gActiveBattler])
         {
