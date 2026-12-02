@@ -1,6 +1,7 @@
 #include "global.h"
 #include "card_battle.h"
 #include "random.h"
+#include "constants/moves.h"
 
 static void ShuffleCards(struct CardBattleCard *cards, u8 count)
 {
