@@ -63,3 +63,8 @@ The player move-selection controller now opens a basic card-hand input path for 
 ## Known limits of this slice
 
 This is a controller prototype, not the finished Reverse: 1999-style battle system. The vanilla Emerald battle engine still permits only its normal one move action per battler turn. Cards belonging to a Pokémon that is not currently active cannot yet be played; the three-Pokémon shared deck is present, but simultaneous three-Pokémon field participation and cross-Pokémon card execution are not implemented. Ultimate activation, enemy card AI, and a dedicated five-card visual layout also remain future work. This code has not yet been compiled or tested in an emulator.
+
+## Latest controller feedback
+
+The selected-card preview now displays the move name in the main battle message window and the card rank, remaining AP, and owning Pokémon's Energy in the move-type window. This is a compact text preview using existing battle windows; it is not yet a five-card graphical row.
+
