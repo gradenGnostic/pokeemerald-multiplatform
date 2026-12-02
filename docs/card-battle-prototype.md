@@ -22,7 +22,7 @@
 | A | Play the selected card |
 | SELECT | Merge with the adjacent card on the right |
 | START | Use the active Pokémon's Ultimate (100 Energy) |
-| B | End the remaining card actions |
+| B | Return from card selection to the normal move flow |
 
 ## Battle integration
 
@@ -44,5 +44,6 @@
 
 - The code is committed on `feature/card-battle-engine`.
 - A draft pull request (#3) is open so the repository's existing GBA/modern build CI can compile the changes.
-- No Android workflow file was changed.
+- No Android workflow file was changed. The existing CI now runs its modern ROM compile before the legacy comparison, so the modern result is not skipped if the legacy build fails.
+- The last recorded legacy CI run failed before compiling Card Battle sources; no run for the reordered workflow has been recorded yet.
 - Emulator playtesting has not yet been completed; the feature should not be described as fully verified until the build passes and a ROM is tested in an emulator.
