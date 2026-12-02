@@ -43,3 +43,9 @@ include/card_battle.h exposes the card state and these operations:
 3. Connect CardBattle_PlayCard to the normal move execution path so type effectiveness, abilities, damage, and status effects remain native Emerald behavior.
 4. Add an explicit three-Pokémon active-party model and target rules after the card flow works in a safe single-active test battle.
 5. Add trainer AI, enemy card logic, and Ultimate effects.
+
+## Engine integration progress
+
+The card state is now owned by the battle engine as `gCardBattleState`. At the start of a local, non-recorded battle, the engine reads the first three player-party slots, copies their four move slots into the shared deck, and draws the opening hand. Empty slots and Eggs contribute no cards. Link and recorded battles explicitly disable this mode so their original synchronized behavior is unchanged.
+
+This is an integration milestone, not yet a playable card UI: player input still uses Emerald's original move-selection controller, and no card is executed from the hand yet. The next code milestone is to add a battle command/menu that displays the five-card hand, supports left/right selection and adjacent merging, then routes a played card's move through Emerald's existing move execution path.
