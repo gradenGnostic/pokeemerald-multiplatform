@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "card_battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_controllers.h"
@@ -35,6 +36,11 @@
 #include "constants/songs.h"
 #include "constants/trainers.h"
 #include "constants/rgb.h"
+
+static u8 sCardBattleCursor;
+static u8 sPendingCardIndex;
+static bool8 sCardBattleBypassMenu;
+static bool8 sCardBattleCardPending;
 
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
@@ -96,6 +102,10 @@ static void PlayerCmdEnd(void);
 static void PlayerBufferRunCommand(void);
 static void HandleInputChooseTarget(void);
 static void HandleInputChooseMove(void);
+static void HandleInputChooseMoveVanilla(void);
+static void HandleInputChooseCard(void);
+static void CardBattle_ShowSelectedCard(void);
+static bool8 CardBattle_CommitSelectedCard(void);
 static void MoveSelectionCreateCursorAt(u8, u8);
 static void MoveSelectionDestroyCursorAt(u8);
 static void MoveSelectionDisplayPpNumber(void);
@@ -365,6 +375,8 @@ static void HandleInputChooseTarget(void)
     {
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
+        if (!CardBattle_CommitSelectedCard() && sCardBattleCardPending)
+            return;
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, gMoveSelectionCursor[gActiveBattler] | (gMultiUsePlayerCursor << 8));
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
         PlayerBufferExecCompleted();
@@ -468,7 +480,129 @@ static void HandleInputChooseTarget(void)
     }
 }
 
+
+static void CardBattle_ShowSelectedCard(void)
+{
+    struct CardBattleCard *card;
+
+    if (!gCardBattleState.initialized || gCardBattleState.handCount == 0)
+        return;
+
+    if (sCardBattleCursor >= gCardBattleState.handCount)
+        sCardBattleCursor = gCardBattleState.handCount - 1;
+
+    card = &gCardBattleState.hand[sCardBattleCursor];
+    StringCopy(gDisplayedStringBattle, gMoveNames[card->move]);
+    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MSG);
+    ConvertIntToDecimalStringN(gDisplayedStringBattle, card->rank, STR_CONV_MODE_LEFT_ALIGN, 1);
+    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+}
+
+static bool8 CardBattle_CommitSelectedCard(void)
+{
+    struct CardBattleCard playedCard;
+
+    if (!sCardBattleCardPending)
+        return TRUE;
+
+    if (!CardBattle_PlayCard(&gCardBattleState, sPendingCardIndex, &playedCard))
+        return FALSE;
+
+    sCardBattleCardPending = FALSE;
+    CardBattle_DrawToHand(&gCardBattleState);
+    if (sCardBattleCursor >= gCardBattleState.handCount && gCardBattleState.handCount != 0)
+        sCardBattleCursor = gCardBattleState.handCount - 1;
+    return TRUE;
+}
+
+static void HandleInputChooseCard(void)
+{
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
+    struct CardBattleCard *card;
+    u8 moveSlot;
+
+    if (gCardBattleState.handCount == 0)
+    {
+        BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, 0xFFFF);
+        PlayerBufferExecCompleted();
+        return;
+    }
+
+    if (JOY_NEW(DPAD_LEFT))
+    {
+        if (sCardBattleCursor > 0)
+            sCardBattleCursor--;
+        PlaySE(SE_SELECT);
+        CardBattle_ShowSelectedCard();
+    }
+    else if (JOY_NEW(DPAD_RIGHT))
+    {
+        if (sCardBattleCursor + 1 < gCardBattleState.handCount)
+            sCardBattleCursor++;
+        PlaySE(SE_SELECT);
+        CardBattle_ShowSelectedCard();
+    }
+    else if (JOY_NEW(SELECT_BUTTON))
+    {
+        if (sCardBattleCursor + 1 < gCardBattleState.handCount
+         && CardBattle_MergeAdjacent(&gCardBattleState, sCardBattleCursor))
+        {
+            PlaySE(SE_SELECT);
+            CardBattle_ShowSelectedCard();
+        }
+        else
+        {
+            PlaySE(SE_FAILURE);
+        }
+    }
+    else if (JOY_NEW(A_BUTTON))
+    {
+        card = &gCardBattleState.hand[sCardBattleCursor];
+        if (card->pokemonSlot != gBattlerPartyIndexes[gActiveBattler])
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
+        for (moveSlot = 0; moveSlot < MAX_MON_MOVES; moveSlot++)
+        {
+            if (moveInfo->moves[moveSlot] == card->move && moveInfo->currentPp[moveSlot] != 0)
+                break;
+        }
+
+        if (moveSlot == MAX_MON_MOVES)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+
+        gMoveSelectionCursor[gActiveBattler] = moveSlot;
+        sPendingCardIndex = sCardBattleCursor;
+        sCardBattleCardPending = TRUE;
+        sCardBattleBypassMenu = TRUE;
+        HandleInputChooseMove();
+    }
+    else if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, 0xFFFF);
+        PlayerBufferExecCompleted();
+    }
+}
+
 static void HandleInputChooseMove(void)
+{
+    if (gCardBattleState.initialized && !sCardBattleBypassMenu)
+    {
+        HandleInputChooseCard();
+        return;
+    }
+
+    sCardBattleBypassMenu = FALSE;
+    HandleInputChooseMoveVanilla();
+}
+
+static void HandleInputChooseMoveVanilla(void)
 {
     bool32 canSelectTarget = FALSE;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
@@ -523,6 +657,8 @@ static void HandleInputChooseMove(void)
 
         if (!canSelectTarget)
         {
+            if (!CardBattle_CommitSelectedCard() && sCardBattleCardPending)
+                return;
             BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, gMoveSelectionCursor[gActiveBattler] | (gMultiUsePlayerCursor << 8));
             PlayerBufferExecCompleted();
         }
@@ -2610,6 +2746,8 @@ static void HandleChooseMoveAfterDma3(void)
     {
         gBattle_BG0_X = 0;
         gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+        if (gCardBattleState.initialized)
+            CardBattle_ShowSelectedCard();
         gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseMove;
     }
 }
@@ -2628,6 +2766,14 @@ static void PlayerChooseMoveInBattlePalace(void)
 
 static void PlayerHandleChooseMove(void)
 {
+    if (gCardBattleState.initialized)
+    {
+        sCardBattleCursor = 0;
+        sCardBattleCardPending = FALSE;
+        sCardBattleBypassMenu = FALSE;
+        CardBattle_DrawToHand(&gCardBattleState);
+    }
+
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
     {
         *(gBattleStruct->arenaMindPoints + gActiveBattler) = 8;
