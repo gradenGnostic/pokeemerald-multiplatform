@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "card_battle.h"
 #include "battle_anim.h"
 #include "battle_arena.h"
 #include "battle_pyramid.h"
@@ -86,6 +87,38 @@ void HandleAction_UseMove(void)
     {
         gCurrentActionFuncId = B_ACTION_FINISHED;
         return;
+    }
+
+    // A repeated card action waits for the player's fresh move selection.
+    if (gCardBattleState.awaitingAdditionalMove)
+    {
+        u8 movePos;
+
+        if (gBattleControllerExecFlags & gBitTable[gBattlerAttacker])
+            return;
+
+        gCardBattleState.awaitingAdditionalMove = FALSE;
+        gCardBattleState.repeatMoveSelection = FALSE;
+        movePos = gBattleBufferB[gBattlerAttacker][2];
+
+        if (movePos == 0xFF && gBattleBufferB[gBattlerAttacker][3] == 0xFF)
+        {
+            // B cancels the extra card phase and forfeits the remaining AP.
+            gCardBattleState.actionPoints = 0;
+            gCurrentActionFuncId = B_ACTION_FINISHED;
+            return;
+        }
+
+        if (movePos >= MAX_MON_MOVES || gBattleMons[gBattlerAttacker].moves[movePos] == MOVE_NONE)
+        {
+            gCardBattleState.actionPoints = 0;
+            gCurrentActionFuncId = B_ACTION_FINISHED;
+            return;
+        }
+
+        *(gBattleStruct->chosenMovePositions + gBattlerAttacker) = movePos;
+        gChosenMoveByBattler[gBattlerAttacker] = gBattleMons[gBattlerAttacker].moves[movePos];
+        *(gBattleStruct->moveTarget + gBattlerAttacker) = gBattleBufferB[gBattlerAttacker][3];
     }
 
     gCritMultiplier = 1;
@@ -657,9 +690,9 @@ void HandleAction_NothingIsFainted(void)
 
 void HandleAction_ActionFinished(void)
 {
-    *(gBattleStruct->monToSwitchIntoId + gBattlerByTurnOrder[gCurrentTurnActionNumber]) = PARTY_SIZE;
-    gCurrentTurnActionNumber++;
-    gCurrentActionFuncId = gActionsByTurnOrder[gCurrentTurnActionNumber];
+    u8 battler = gBattlerByTurnOrder[gCurrentTurnActionNumber];
+
+    *(gBattleStruct->monToSwitchIntoId + battler) = PARTY_SIZE;
     SpecialStatusesClear();
     gHitMarker &= ~(HITMARKER_DESTINYBOND | HITMARKER_IGNORE_SUBSTITUTE | HITMARKER_ATTACKSTRING_PRINTED
                     | HITMARKER_NO_PPDEDUCT | HITMARKER_STATUS_ABILITY_EFFECT | HITMARKER_IGNORE_ON_AIR
@@ -681,6 +714,51 @@ void HandleAction_ActionFinished(void)
     gBattleCommunication[4] = 0;
     gBattleScripting.multihitMoveEffect = 0;
     gBattleResources->battleScriptsStack->size = 0;
+
+    // Give the lead player battler another card action before advancing the
+    // normal turn order. Enemy actions and end-of-turn processing still run once.
+    if (gCardBattleState.lastActionWasCard
+     && gBattleOutcome == 0
+     && gCardBattleState.initialized
+     && gCardBattleState.actionPoints > 0
+     && gCardBattleState.handCount > 0
+     && battler == GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
+     && gBattlerPartyIndexes[battler] < CARD_BATTLE_TEAM_SIZE
+     && gBattleMons[battler].hp != 0
+     && !(gBattleMons[battler].status2 & (STATUS2_MULTIPLETURNS | STATUS2_RECHARGE))
+     && !gProtectStructs[battler].noValidMoves
+     && gDisableStructs[battler].encoredMove == MOVE_NONE)
+    {
+        struct ChooseMoveStruct moveInfo;
+        u8 i;
+
+        gCardBattleState.lastActionWasCard = FALSE;
+        gCardBattleState.repeatMoveSelection = TRUE;
+        gCardBattleState.awaitingAdditionalMove = TRUE;
+        moveInfo.species = gBattleMons[battler].species;
+        moveInfo.monTypes[0] = gBattleMons[battler].types[0];
+        moveInfo.monTypes[1] = gBattleMons[battler].types[1];
+
+        for (i = 0; i < MAX_MON_MOVES; i++)
+        {
+            moveInfo.moves[i] = gBattleMons[battler].moves[i];
+            moveInfo.currentPp[i] = gBattleMons[battler].pp[i];
+            moveInfo.maxPp[i] = CalculatePPWithBonus(
+                                    gBattleMons[battler].moves[i],
+                                    gBattleMons[battler].ppBonuses,
+                                    i);
+        }
+
+        gActiveBattler = battler;
+        BtlController_EmitChooseMove(B_COMM_TO_CONTROLLER, (gBattleTypeFlags & BATTLE_TYPE_DOUBLE) != 0, FALSE, &moveInfo);
+        MarkBattlerForControllerExec(battler);
+        gCurrentActionFuncId = B_ACTION_USE_MOVE;
+        return;
+    }
+
+    gCardBattleState.lastActionWasCard = FALSE;
+    gCurrentTurnActionNumber++;
+    gCurrentActionFuncId = gActionsByTurnOrder[gCurrentTurnActionNumber];
 }
 
 #define SOUND_MOVES_END 0xFFFF
