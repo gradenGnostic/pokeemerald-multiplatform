@@ -155,12 +155,17 @@ bool8 CardBattle_PlayCard(struct CardBattleState *state, u8 handIndex, struct Ca
 
 bool8 CardBattle_UseUltimate(struct CardBattleState *state, u8 pokemonSlot)
 {
-    if (!state->initialized || pokemonSlot >= CARD_BATTLE_TEAM_SIZE)
+    if (!state->initialized
+     || state->actionPoints == 0
+     || pokemonSlot >= CARD_BATTLE_TEAM_SIZE)
         return FALSE;
 
     if (state->energy[pokemonSlot] < CARD_BATTLE_MAX_ENERGY)
         return FALSE;
 
+    // An Ultimate is still a card action and must consume one AP. Without
+    // this cost, the turn scheduler can grant extra actions after an Ultimate.
+    state->actionPoints--;
     state->energy[pokemonSlot] = 0;
     state->activeCardRank = CARD_BATTLE_MAX_RANK + 1;
     state->lastActionWasCard = TRUE;
