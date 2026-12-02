@@ -689,7 +689,7 @@ static void HandleInputChooseMoveVanilla(void)
 
         if (!canSelectTarget)
         {
-            if (!CardBattle_CommitSelectedCard() && sCardBattleCardPending)
+            if (!CardBattle_CommitSelectedCard() && (sCardBattleCardPending || sCardBattleUltimatePending))
                 return;
             BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, gMoveSelectionCursor[gActiveBattler] | (gMultiUsePlayerCursor << 8));
             PlayerBufferExecCompleted();
