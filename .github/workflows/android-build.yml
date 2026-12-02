@@ -50,7 +50,7 @@ jobs:
               ],
               "android/SDL2/src/video/android/SDL_androidwindow.c": [
                   ("    Android_ActivityMutex_Lock_Running();\n", 1),
-                  ("    SDL_UnlockMutex(Android_ActivityMutex);\n", 1),
+                  ("    SDL_UnlockMutex(Android_ActivityMutex);\n", 3),
               ],
           }
 
@@ -63,7 +63,7 @@ jobs:
                       raise SystemExit(
                           f"{filename}: expected {expected_count} occurrence(s), found {actual_count}"
                       )
-                  source = source.replace(old, "")
+                  source = source.replace(old, "", 1)
               path.write_text(source)
               print(f"Applied Android lifecycle fix to {filename}")
           PY
