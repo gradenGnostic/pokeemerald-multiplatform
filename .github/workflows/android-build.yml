@@ -37,10 +37,9 @@ jobs:
             "ndk;26.3.11579264" \
             "cmake;3.22.1"
 
-      - name: Apply SDL2 Android patch
+      - - name: Apply SDL2 Android patch
         run: |
-          git -C android/SDL2 apply android/patches/sdl2-android-lifecycle.patch
-
+          git -C android/SDL2 apply ../patches/sdl2-android-lifecycle.patch
       - name: Build APK
         run: |
           chmod +x android/SDL2/android-project/gradlew
