@@ -586,7 +586,8 @@ static void HandleInputChooseCard(void)
         u16 bestPower = 0;
         u8 bestMoveSlot = MAX_MON_MOVES;
 
-        if (gBattlerPartyIndexes[gActiveBattler] >= CARD_BATTLE_TEAM_SIZE
+        if (gCardBattleState.actionPoints == 0
+         || gBattlerPartyIndexes[gActiveBattler] >= CARD_BATTLE_TEAM_SIZE
          || gCardBattleState.energy[gBattlerPartyIndexes[gActiveBattler]] < CARD_BATTLE_MAX_ENERGY)
         {
             PlaySE(SE_FAILURE);
