@@ -42,6 +42,7 @@ static u8 sPendingCardIndex;
 static bool8 sCardBattleBypassMenu;
 static bool8 sCardBattleCardPending;
 static bool8 sCardBattleUltimatePending;
+static bool8 sCardBattleForceMoveConfirm;
 
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
@@ -618,6 +619,7 @@ static void HandleInputChooseCard(void)
         PlaySE(SE_SELECT);
         gMoveSelectionCursor[gActiveBattler] = bestMoveSlot;
         sCardBattleUltimatePending = TRUE;
+        sCardBattleForceMoveConfirm = TRUE;
         sCardBattleCardPending = FALSE;
         sCardBattleBypassMenu = TRUE;
         HandleInputChooseMove();
@@ -686,9 +688,11 @@ static void HandleInputChooseMoveVanilla(void)
     else
         gPlayerDpadHoldFrames = 0;
 
-    if (JOY_NEW(A_BUTTON))
+    if (JOY_NEW(A_BUTTON) || sCardBattleForceMoveConfirm)
     {
         u8 moveTarget;
+
+        sCardBattleForceMoveConfirm = FALSE;
 
         PlaySE(SE_SELECT);
         if (moveInfo->moves[gMoveSelectionCursor[gActiveBattler]] == MOVE_CURSE)
@@ -2846,6 +2850,7 @@ static void PlayerHandleChooseMove(void)
         sCardBattleCursor = 0;
         sCardBattleCardPending = FALSE;
         sCardBattleUltimatePending = FALSE;
+        sCardBattleForceMoveConfirm = FALSE;
         sCardBattleBypassMenu = FALSE;
         CardBattle_BeginTurn(&gCardBattleState);
     }
