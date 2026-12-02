@@ -1304,7 +1304,7 @@ static void Cmd_damagecalc(void)
     // Higher-rank cards strengthen the move they authorize. Rank 1 is
     // unchanged; Rank 2 gains 25% damage and Rank 3 gains 50%.
     if (gCardBattleState.initialized
-     && GetBattlerSide(gBattlerAttacker) == B_SIDE_PLAYER
+     && gBattlerAttacker == GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)
      && gCardBattleState.activeCardRank > 1)
         gBattleMoveDamage = gBattleMoveDamage * (100 + (gCardBattleState.activeCardRank - 1) * 25) / 100;
 
