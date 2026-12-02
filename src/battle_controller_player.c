@@ -2852,7 +2852,8 @@ static void PlayerHandleChooseMove(void)
         sCardBattleUltimatePending = FALSE;
         sCardBattleForceMoveConfirm = FALSE;
         sCardBattleBypassMenu = FALSE;
-        CardBattle_BeginTurn(&gCardBattleState);
+        if (!gCardBattleState.repeatMoveSelection)
+            CardBattle_BeginTurn(&gCardBattleState);
     }
 
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
