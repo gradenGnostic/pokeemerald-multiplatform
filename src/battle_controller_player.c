@@ -2771,7 +2771,7 @@ static void PlayerHandleChooseMove(void)
         sCardBattleCursor = 0;
         sCardBattleCardPending = FALSE;
         sCardBattleBypassMenu = FALSE;
-        CardBattle_DrawToHand(&gCardBattleState);
+        CardBattle_BeginTurn(&gCardBattleState);
     }
 
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
