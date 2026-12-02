@@ -41,6 +41,7 @@ static u8 sCardBattleCursor;
 static u8 sPendingCardIndex;
 static bool8 sCardBattleBypassMenu;
 static bool8 sCardBattleCardPending;
+static bool8 sCardBattleUltimatePending;
 
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
@@ -375,7 +376,7 @@ static void HandleInputChooseTarget(void)
     {
         PlaySE(SE_SELECT);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
-        if (!CardBattle_CommitSelectedCard() && sCardBattleCardPending)
+        if (!CardBattle_CommitSelectedCard() && (sCardBattleCardPending || sCardBattleUltimatePending))
             return;
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, gMoveSelectionCursor[gActiveBattler] | (gMultiUsePlayerCursor << 8));
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
@@ -387,6 +388,7 @@ static void HandleInputChooseTarget(void)
         // The card is not committed until a target is confirmed. Cancel its
         // pending selection before returning to the card hand.
         sCardBattleCardPending = FALSE;
+        sCardBattleUltimatePending = FALSE;
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_HideAsMoveTarget;
         gBattlerControllerFuncs[gActiveBattler] = HandleInputChooseMove;
         DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
@@ -516,6 +518,14 @@ static void CardBattle_ShowSelectedCard(void)
 static bool8 CardBattle_CommitSelectedCard(void)
 {
     struct CardBattleCard playedCard;
+
+    if (sCardBattleUltimatePending)
+    {
+        if (!CardBattle_UseUltimate(&gCardBattleState, gBattlerPartyIndexes[gActiveBattler]))
+            return FALSE;
+        sCardBattleUltimatePending = FALSE;
+        return TRUE;
+    }
 
     if (!sCardBattleCardPending)
         return TRUE;
@@ -701,6 +711,7 @@ static void HandleInputChooseMoveVanilla(void)
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
     {
         PlaySE(SE_SELECT);
+        sCardBattleUltimatePending = FALSE;
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, 10, 0xFFFF);
         PlayerBufferExecCompleted();
     }
@@ -2792,6 +2803,7 @@ static void PlayerHandleChooseMove(void)
     {
         sCardBattleCursor = 0;
         sCardBattleCardPending = FALSE;
+        sCardBattleUltimatePending = FALSE;
         sCardBattleBypassMenu = FALSE;
         CardBattle_BeginTurn(&gCardBattleState);
     }
