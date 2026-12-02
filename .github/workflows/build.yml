@@ -49,7 +49,7 @@ jobs:
         env:
           MODERN: 1
           COMPARE: 0
-        run: make -j${nproc} all
+        run: make -j$(nproc) all
 
       - name: Upload playable GBA ROM
         uses: actions/upload-artifact@v4
@@ -59,7 +59,7 @@ jobs:
           if-no-files-found: error
 
       - name: Compare
-        run: make -j${nproc} all syms
+        run: make -j$(nproc) all syms
 
       - name: Move symfiles
         if: ${{ github.event_name == 'push' }}
