@@ -38,9 +38,35 @@ jobs:
             "ndk;26.3.11579264" \
             "cmake;3.22.1"
 
-      - name: Apply SDL2 Android patch
+      - name: Apply SDL2 Android lifecycle fix
         run: |
-          git -C android/SDL2 apply ../patches/sdl2-android-lifecycle.patch
+          python3 - <<'PY'
+          from pathlib import Path
+
+          changes = {
+              "android/SDL2/src/render/SDL_render.c": [
+                  ("#if defined(__ANDROID__)\n    Android_ActivityMutex_Lock_Running();\n#endif\n", 1),
+                  ("#if defined(__ANDROID__)\n    Android_ActivityMutex_Unlock();\n#endif\n", 2),
+              ],
+              "android/SDL2/src/video/android/SDL_androidwindow.c": [
+                  ("    Android_ActivityMutex_Lock_Running();\n", 1),
+                  ("    SDL_UnlockMutex(Android_ActivityMutex);\n", 1),
+              ],
+          }
+
+          for filename, replacements in changes.items():
+              path = Path(filename)
+              source = path.read_text()
+              for old, expected_count in replacements:
+                  actual_count = source.count(old)
+                  if actual_count != expected_count:
+                      raise SystemExit(
+                          f"{filename}: expected {expected_count} occurrence(s), found {actual_count}"
+                      )
+                  source = source.replace(old, "")
+              path.write_text(source)
+              print(f"Applied Android lifecycle fix to {filename}")
+          PY
 
       - name: Build APK
         run: |
