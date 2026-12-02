@@ -48,6 +48,8 @@ struct CardBattleState
     bool8 initialized;
 };
 
+extern struct CardBattleState gCardBattleState;
+
 void CardBattle_Init(struct CardBattleState *state, const struct CardBattleMoveSet moveSets[CARD_BATTLE_TEAM_SIZE]);
 void CardBattle_DrawToHand(struct CardBattleState *state);
 bool8 CardBattle_MergeAdjacent(struct CardBattleState *state, u8 leftIndex);
