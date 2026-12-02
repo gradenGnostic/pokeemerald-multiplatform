@@ -610,7 +610,7 @@ static void HandleInputChooseCard(void)
             }
         }
 
-        if (bestMoveSlot == MAX_MON_MOVES)
+        if (bestMoveSlot == MAX_MON_MOVES || bestPower == 0)
         {
             PlaySE(SE_FAILURE);
             return;
